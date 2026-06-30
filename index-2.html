@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Ledger — Decide With Clarity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2430;
+    --parchment:#F5F0E6;
+    --brass:#C9A24B;
+    --slate:#5C6470;
+    --sage:#6B8F71;
+    --rust:#A85C42;
+    --line: rgba(27,36,48,0.12);
+    --radius: 2px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--parchment);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--brass);color:var(--ink);}
+
+  .wrap{max-width:760px;margin:0 auto;padding:0 24px 120px;}
+
+  /* HEADER */
+  header{
+    padding:56px 24px 40px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:48px;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--slate);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:18px;
+  }
+  .eyebrow::before{
+    content:'';
+    width:18px;height:1px;background:var(--brass);
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:clamp(34px,6vw,52px);
+    line-height:1.05;
+    letter-spacing:-0.01em;
+    margin:0 0 16px;
+    max-width:640px;
+  }
+  h1 em{
+    font-style:italic;
+    font-weight:400;
+    color:var(--rust);
+  }
+  .sub{
+    font-size:16px;
+    color:var(--slate);
+    max-width:520px;
+    line-height:1.55;
+  }
+  .sub strong{color:var(--ink);}
+
+  /* PROGRESS SCALE — signature element */
+  .scale-track{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin-top:32px;
+  }
+  .scale-seg{
+    height:3px;
+    flex:1;
+    background:var(--line);
+    position:relative;
+    overflow:hidden;
+  }
+  .scale-seg.done{background:var(--brass);}
+  .scale-seg.active{background:var(--line);}
+  .scale-seg.active::after{
+    content:'';
+    position:absolute;inset:0;
+    background:var(--brass);
+    animation:fillSeg 0.6s ease forwards;
+  }
+  @keyframes fillSeg{from{width:0;}to{width:100%;}}
+  .scale-labels{
+    display:flex;justify-content:space-between;
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;letter-spacing:0.08em;text-transform:uppercase;
+    color:var(--slate);margin-top:8px;
+  }
+
+  /* STEP PANELS */
+  .step{display:none;}
+  .step.active{display:block;animation:rise 0.45s ease;}
+  @keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
+  .step-num{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;color:var(--brass);letter-spacing:0.1em;
+    margin-bottom:6px;
+  }
+  .step h2{
+    font-family:'Fraunces',serif;
+    font-weight:500;
+    font-size:28px;
+    margin:0 0 8px;
+  }
+  .step p.help{
+    color:var(--slate);font-size:14.5px;line-height:1.6;margin:0 0 28px;max-width:520px;
+  }
+
+  label{
+    display:block;font-size:13px;font-weight:600;
+    margin-bottom:8px;color:var(--ink);
+  }
+  input[type=text]{
+    width:100%;padding:13px 14px;
+    border:1px solid var(--line);
+    background:#fff;
+    border-radius:var(--radius);
+    font-family:'Inter',sans-serif;font-size:15px;color:var(--ink);
+    margin-bottom:20px;
+  }
+  input[type=text]:focus{outline:2px solid var(--brass);outline-offset:1px;}
+  textarea{width:100%;}
+
+  .field-block{margin-bottom:20px;}
+
+  .dynamic-row{
+    display:flex;gap:8px;align-items:center;margin-bottom:10px;
+  }
+  .dynamic-row input{margin-bottom:0;flex:1;}
+  .remove-btn{
+    background:none;border:1px solid var(--line);
+    width:38px;height:38px;flex-shrink:0;
+    border-radius:var(--radius);cursor:pointer;
+    color:var(--slate);font-size:16px;line-height:1;
+  }
+  .remove-btn:hover{border-color:var(--rust);color:var(--rust);}
+
+  .add-btn{
+    background:none;border:1px dashed var(--slate);
+    padding:10px 16px;border-radius:var(--radius);
+    font-family:'JetBrains Mono',monospace;font-size:12px;
+    letter-spacing:0.05em;color:var(--ink);cursor:pointer;
+    margin-bottom:8px;
+  }
+  .add-btn:hover{border-color:var(--brass);color:var(--brass);}
+
+  /* CRITERIA WEIGHT SLIDERS */
+  .criterion-card{
+    border:1px solid var(--line);background:#fff;
+    padding:18px 18px 14px;margin-bottom:12px;border-radius:var(--radius);
+  }
+  .crit-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;}
+  .crit-top input[type=text]{margin-bottom:0;}
+  .weight-readout{
+    font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--brass);
+    white-space:nowrap;min-width:64px;text-align:right;
+  }
+  input[type=range]{
+    width:100%;height:3px;-webkit-appearance:none;background:var(--line);
+    border-radius:2px;outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:var(--brass);cursor:pointer;border:2px solid var(--parchment);
+    box-shadow:0 0 0 1px var(--brass);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:16px;height:16px;border-radius:50%;background:var(--brass);
+    cursor:pointer;border:2px solid var(--parchment);box-shadow:0 0 0 1px var(--brass);
+  }
+
+  /* RATING GRID */
+  .rate-option-block{margin-bottom:32px;}
+  .rate-option-title{
+    font-family:'Fraunces',serif;font-size:19px;font-weight:600;
+    margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--line);
+  }
+  .rate-row{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:10px 0;border-bottom:1px solid var(--line);gap:16px;
+  }
+  .rate-row:last-child{border-bottom:none;}
+  .rate-crit-name{font-size:14px;color:var(--ink);flex:1;}
+  .rate-scale{display:flex;gap:6px;}
+  .rate-dot{
+    width:34px;height:34px;border-radius:50%;
+    border:1px solid var(--line);background:#fff;
+    font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--slate);
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:all 0.15s ease;
+  }
+  .rate-dot:hover{border-color:var(--brass);}
+  .rate-dot.selected{background:var(--ink);color:var(--parchment);border-color:var(--ink);}
+
+  /* NAV */
+  .nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:36px;}
+  button.primary{
+    background:var(--ink);color:var(--parchment);
+    border:none;padding:14px 28px;border-radius:var(--radius);
+    font-family:'Inter',sans-serif;font-weight:600;font-size:14.5px;
+    cursor:pointer;letter-spacing:0.01em;
+  }
+  button.primary:hover{background:#0e141c;}
+  button.primary:disabled{opacity:0.35;cursor:not-allowed;}
+  button.ghost{
+    background:none;border:none;color:var(--slate);
+    font-family:'Inter',sans-serif;font-size:14px;cursor:pointer;
+    padding:14px 8px;
+  }
+  button.ghost:hover{color:var(--ink);}
+
+  /* RESULTS */
+  .result-card{
+    border:1px solid var(--line);background:#fff;
+    padding:24px 22px;margin-bottom:14px;border-radius:var(--radius);
+    position:relative;
+  }
+  .result-card.winner{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass);}
+  .result-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;gap:12px;}
+  .result-name{font-family:'Fraunces',serif;font-size:21px;font-weight:600;}
+  .result-score{font-family:'JetBrains Mono',monospace;font-size:18px;color:var(--brass);}
+  .winner-tag{
+    font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;
+    text-transform:uppercase;color:var(--brass);position:absolute;top:-9px;left:20px;
+    background:var(--parchment);padding:0 8px;
+  }
+  .bar-track{height:6px;background:var(--line);border-radius:3px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--ink);border-radius:3px;transition:width 0.8s ease;}
+  .winner .bar-fill{background:var(--brass);}
+
+  .verdict-box{
+    border-left:2px solid var(--brass);padding:4px 0 4px 18px;margin:32px 0;
+  }
+  .verdict-box p{margin:0;font-size:15px;line-height:1.65;color:var(--ink);}
+  .verdict-box .label{
+    font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.1em;
+    text-transform:uppercase;color:var(--slate);margin-bottom:8px;display:block;
+  }
+
+  .restart-row{margin-top:36px;text-align:center;}
+  .restart-row button{
+    background:none;border:1px solid var(--ink);padding:12px 24px;
+    border-radius:var(--radius);font-family:'JetBrains Mono',monospace;font-size:12px;
+    letter-spacing:0.05em;cursor:pointer;color:var(--ink);
+  }
+  .restart-row button:hover{background:var(--ink);color:var(--parchment);}
+
+  footer{
+    text-align:center;color:var(--slate);font-size:12.5px;
+    padding:40px 24px 0;line-height:1.6;
+  }
+
+  @media(max-width:480px){
+    header{padding:40px 20px 32px;}
+    .rate-dot{width:30px;height:30px;font-size:11px;}
+    .result-top{flex-direction:column;align-items:flex-start;gap:4px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap" style="padding:0;">
+    <div class="eyebrow">A reasoning tool, not an oracle</div>
+    <h1>Weigh it properly.<br><em>Then decide.</em></h1>
+    <p class="sub">There's no machine that knows the <strong>correct</strong> choice for your life — anyone who tells you otherwise is selling something. What this does instead: it makes you name your real options, name what actually matters to you, and score them honestly. The clarity comes from the process, not from us.</p>
+    <div class="scale-track" id="scaleTrack"></div>
+    <div class="scale-labels"><span>Decision</span><span>Options</span><span>Criteria</span><span>Score</span><span>Result</span></div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- STEP 1: Decision -->
+  <section class="step active" id="step1">
+    <div class="step-num">01</div>
+    <h2>What are you actually deciding?</h2>
+    <p class="help">State it as a real choice, not a vague worry. "Should I take the manufacturing partnership or stay solo with DRYNN" works. "What should I do with my life" doesn't.</p>
+    <div class="field-block">
+      <label for="decisionTitle">The decision</label>
+      <input type="text" id="decisionTitle" placeholder="e.g. Should I expand into agri-input rental or focus on DRYNN?">
+    </div>
+    <div class="nav-row">
+      <span></span>
+      <button class="primary" onclick="goStep(2)">Next: name your options →</button>
+    </div>
+  </section>
+
+  <!-- STEP 2: Options -->
+  <section class="step" id="step2">
+    <div class="step-num">02</div>
+    <h2>Lay out the real options</h2>
+    <p class="help">Minimum two, max five. Be specific — "do nothing" and "wait six months" are different options.</p>
+    <div id="optionsList"></div>
+    <button class="add-btn" onclick="addOption()">+ Add option</button>
+    <div class="nav-row">
+      <button class="ghost" onclick="goStep(1)">← Back</button>
+      <button class="primary" id="step2next" onclick="validateOptions()">Next: what matters →</button>
+    </div>
+  </section>
+
+  <!-- STEP 3: Criteria -->
+  <section class="step" id="step3">
+    <div class="step-num">03</div>
+    <h2>What actually matters here?</h2>
+    <p class="help">List the factors that should drive this — money, time, risk, family, growth, whatever's real. Drag each slider to say how much it should count relative to the others.</p>
+    <div id="criteriaList"></div>
+    <button class="add-btn" onclick="addCriterion()">+ Add criterion</button>
+    <div class="nav-row">
+      <button class="ghost" onclick="goStep(2)">← Back</button>
+      <button class="primary" id="step3next" onclick="validateCriteria()">Next: score it →</button>
+    </div>
+  </section>
+
+  <!-- STEP 4: Rating -->
+  <section class="step" id="step4">
+    <div class="step-num">04</div>
+    <h2>Rate each option, honestly</h2>
+    <p class="help">For each criterion, 1 = this option is bad on this front, 5 = this option is excellent on this front. Don't rate from hope — rate from what's actually true right now.</p>
+    <div id="ratingArea"></div>
+    <div class="nav-row">
+      <button class="ghost" onclick="goStep(3)">← Back</button>
+      <button class="primary" id="step4next" onclick="computeResults()">See the result →</button>
+    </div>
+  </section>
+
+  <!-- STEP 5: Results -->
+  <section class="step" id="step5">
+    <div class="step-num">05</div>
+    <h2 id="resultHeading">Here's what the numbers say</h2>
+    <p class="help" id="decisionRecap"></p>
+    <div id="resultsArea"></div>
+    <div class="verdict-box">
+      <span class="label">Worth remembering</span>
+      <p>This ranks options against the priorities <em>you</em> set — it can't see your gut, your context, or the things you didn't write down. If the score and your gut disagree, that disagreement is data too. It usually means a criterion is missing, or weighted wrong.</p>
+    </div>
+    <div class="restart-row">
+      <button onclick="restart()">Start a new decision</button>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0;">No data leaves your browser — nothing here is saved or sent anywhere.</div>
+</footer>
+
+<script>
+let state = {
+  title: '',
+  options: ['',''],
+  criteria: [{name:'',weight:50},{name:'',weight:50}],
+  ratings: {} // ratings[optionIndex][criterionIndex] = 1-5
+};
+let currentStep = 1;
+const totalSteps = 5;
+
+function renderScale(){
+  const track = document.getElementById('scaleTrack');
+  track.innerHTML = '';
+  for(let i=1;i<=totalSteps;i++){
+    const seg = document.createElement('div');
+    seg.className = 'scale-seg';
+    if(i < currentStep) seg.classList.add('done');
+    else if(i === currentStep) seg.classList.add('active');
+    track.appendChild(seg);
+  }
+}
+
+function goStep(n){
+  document.getElementById('step'+currentStep).classList.remove('active');
+  currentStep = n;
+  document.getElementById('step'+currentStep).classList.add('active');
+  renderScale();
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(n===2) renderOptions();
+  if(n===3) renderCriteria();
+  if(n===4) renderRatingArea();
+}
+
+/* STEP 2: OPTIONS */
+function renderOptions(){
+  const list = document.getElementById('optionsList');
+  list.innerHTML = '';
+  state.options.forEach((val, i)=>{
+    const row = document.createElement('div');
+    row.className = 'dynamic-row';
+    row.innerHTML = `
+      <input type="text" placeholder="Option ${i+1}" value="${escapeHtml(val)}" oninput="state.options[${i}]=this.value">
+      ${state.options.length > 2 ? `<button class="remove-btn" onclick="removeOption(${i})">×</button>` : ''}
+    `;
+    list.appendChild(row);
+  });
+}
+function addOption(){
+  if(state.options.length >= 5) return;
+  state.options.push('');
+  renderOptions();
+}
+function removeOption(i){
+  state.options.splice(i,1);
+  renderOptions();
+}
+function validateOptions(){
+  state.title = document.getElementById('decisionTitle').value.trim();
+  const filled = state.options.map(o=>o.trim()).filter(o=>o.length>0);
+  if(filled.length < 2){
+    alert('Add at least two real options before continuing.');
+    return;
+  }
+  state.options = filled;
+  goStep(3);
+}
+
+/* STEP 3: CRITERIA */
+function renderCriteria(){
+  const list = document.getElementById('criteriaList');
+  list.innerHTML = '';
+  state.criteria.forEach((c, i)=>{
+    const card = document.createElement('div');
+    card.className = 'criterion-card';
+    card.innerHTML = `
+      <div class="crit-top">
+        <input type="text" placeholder="Criterion ${i+1} (e.g. financial risk)" value="${escapeHtml(c.name)}" oninput="state.criteria[${i}].name=this.value">
+        ${state.criteria.length > 1 ? `<button class="remove-btn" onclick="removeCriterion(${i})">×</button>` : ''}
+      </div>
+      <input type="range" min="1" max="100" value="${c.weight}" oninput="state.criteria[${i}].weight=parseInt(this.value); document.getElementById('w${i}').textContent=this.value+'% weight'">
+      <div class="weight-readout" id="w${i}">${c.weight}% weight</div>
+    `;
+    list.appendChild(card);
+  });
+}
+function addCriterion(){
+  state.criteria.push({name:'',weight:50});
+  renderCriteria();
+}
+function removeCriterion(i){
+  state.criteria.splice(i,1);
+  renderCriteria();
+}
+function validateCriteria(){
+  const filled = state.criteria.filter(c=>c.name.trim().length>0);
+  if(filled.length < 1){
+    alert('Add at least one criterion that matters to this decision.');
+    return;
+  }
+  state.criteria = filled;
+  goStep(4);
+}
+
+/* STEP 4: RATING */
+function renderRatingArea(){
+  const area = document.getElementById('ratingArea');
+  area.innerHTML = '';
+  state.options.forEach((opt, oi)=>{
+    if(!state.ratings[oi]) state.ratings[oi] = {};
+    const block = document.createElement('div');
+    block.className = 'rate-option-block';
+    let rows = '';
+    state.criteria.forEach((c, ci)=>{
+      const current = state.ratings[oi][ci] || 0;
+      let dots = '';
+      for(let v=1; v<=5; v++){
+        dots += `<div class="rate-dot ${current===v?'selected':''}" onclick="setRating(${oi},${ci},${v})">${v}</div>`;
+      }
+      rows += `<div class="rate-row"><div class="rate-crit-name">${escapeHtml(c.name)}</div><div class="rate-scale">${dots}</div></div>`;
+    });
+    block.innerHTML = `<div class="rate-option-title">${escapeHtml(opt)}</div>${rows}`;
+    area.appendChild(block);
+  });
+}
+function setRating(oi,ci,v){
+  state.ratings[oi][ci] = v;
+  renderRatingArea();
+}
+
+/* STEP 5: COMPUTE */
+function computeResults(){
+  // validate all rated
+  for(let oi=0; oi<state.options.length; oi++){
+    for(let ci=0; ci<state.criteria.length; ci++){
+      if(!state.ratings[oi] || !state.ratings[oi][ci]){
+        alert('Rate every option on every criterion before continuing.');
+        return;
+      }
+    }
+  }
+  const totalWeight = state.criteria.reduce((s,c)=>s+c.weight,0);
+  const scores = state.options.map((opt, oi)=>{
+    let weighted = 0;
+    state.criteria.forEach((c, ci)=>{
+      weighted += (state.ratings[oi][ci] / 5) * (c.weight / totalWeight);
+    });
+    return {name: opt, score: weighted * 100};
+  });
+  scores.sort((a,b)=>b.score - a.score);
+
+  document.getElementById('decisionRecap').textContent = state.title ? `On: "${state.title}"` : 'Based on the options and priorities you set.';
+
+  const area = document.getElementById('resultsArea');
+  area.innerHTML = '';
+  const maxScore = scores[0].score;
+  scores.forEach((s, i)=>{
+    const card = document.createElement('div');
+    card.className = 'result-card' + (i===0 ? ' winner' : '');
+    card.innerHTML = `
+      ${i===0 ? '<div class="winner-tag">Highest weighted score</div>' : ''}
+      <div class="result-top">
+        <div class="result-name">${escapeHtml(s.name)}</div>
+        <div class="result-score">${s.score.toFixed(1)}</div>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:0%" data-target="${s.score}"></div></div>
+    `;
+    area.appendChild(card);
+  });
+  goStep(5);
+  setTimeout(()=>{
+    document.querySelectorAll('.bar-fill').forEach(el=>{
+      el.style.width = el.getAttribute('data-target') + '%';
+    });
+  }, 50);
+}
+
+function restart(){
+  state = {title:'', options:['',''], criteria:[{name:'',weight:50},{name:'',weight:50}], ratings:{}};
+  document.getElementById('decisionTitle').value = '';
+  currentStep = 1;
+  document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('step1').classList.add('active');
+  renderScale();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+renderScale();
+</script>
+
+</body>
+</html>
